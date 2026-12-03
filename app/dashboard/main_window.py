@@ -4,12 +4,14 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QHBoxLayout,
     QLabel,
+    QPushButton,
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 import cv2
 
 from app.vision.vision_engine import VisionEngine
+from app.utils.window_manager import WindowManager
 
 from app.dashboard.theme import *
 from app.dashboard.widgets import Card, ValueCard, StatusCard
@@ -22,8 +24,9 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle("PocketAI Pro")
         self.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
-
         self.setStyleSheet(APP_STYLE)
+
+        self.window_manager = WindowManager(self)
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -60,7 +63,28 @@ class MainWindow(QMainWindow):
         main.addLayout(header)
 
         # ==========================
-        # TOP
+        # TOOLBAR
+        # ==========================
+
+        toolbar = QHBoxLayout()
+
+        self.btn_select = QPushButton("📌 Select Chart")
+        self.btn_start = QPushButton("▶ Start")
+        self.btn_stop = QPushButton("⏸ Stop")
+        self.btn_settings = QPushButton("⚙ Settings")
+
+        self.btn_select.setMinimumHeight(40)
+
+        toolbar.addWidget(self.btn_select)
+        toolbar.addWidget(self.btn_start)
+        toolbar.addWidget(self.btn_stop)
+        toolbar.addStretch()
+        toolbar.addWidget(self.btn_settings)
+
+        main.addLayout(toolbar)
+
+        # ==========================
+        # STATUS
         # ==========================
 
         top = QHBoxLayout()
@@ -127,21 +151,41 @@ class MainWindow(QMainWindow):
 
         main.addWidget(footer)
 
+        central.setLayout(main)
+
         # ==========================
-        # VISION ENGINE
+        # ENGINE
         # ==========================
- 
+
         self.vision_engine = VisionEngine()
+
+        self.btn_select.clicked.connect(self.select_chart)
 
         self.timer = QTimer()
         self.timer.timeout.connect(self.update_frame)
         self.timer.start(30)
 
-        central.setLayout(main) 
+    def select_chart(self):
+
+        self.timer.stop()
+
+        self.window_manager.hide_then(self._select_chart)
+
+    def _select_chart(self):
+
+        region = self.vision_engine.select_chart()
+
+        self.window_manager.show_window()
+
+        if region:
+            print("Chart Selected:", region)
+
+        self.timer.start(30)
 
     def update_frame(self):
+
         frame = self.vision_engine.update()
-        
+
         if frame is None:
             return
 

@@ -1,0 +1,11 @@
+{
+    "chart": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+    },
+    "broker": "Pocket Option",
+    "timeframe": "1m",
+    "theme": "green"
+}
